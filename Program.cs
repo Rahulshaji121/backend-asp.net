@@ -12,17 +12,18 @@ builder.Services.AddCors(options =>
                         .AllowAnyMethod());
 });
 
-var app = builder.Build();
+var app = builder.Build();      
 
 // ✅ Use CORS
-app.UseCors("AllowAngular");
+app.UseCors("AllowAngular");                                
 
-// Serve files from wwwroot (so /images/img1.jpg works)
+// Ser                                                                         
 app.UseStaticFiles();
 
-// OPTIONAL: disable HTTPS redirect for easy local testing
+// OPTIONAL: disable HTTPS redirect for easy local testing                                                            
 // app.UseHttpsRedirection();
 
 app.MapControllers();
 
 app.Run();
+   

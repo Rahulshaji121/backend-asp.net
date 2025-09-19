@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using ProductAPI.Models;
+using System.Linq;
 
 namespace ProductAPI.Controllers
 {
@@ -31,13 +32,54 @@ namespace ProductAPI.Controllers
             new Product { Id = 20, Name = "Oven",Category="Electronics", Price = 150, Image = "img.jpg",IsInStock = true }
         };
 
+        // ✅ Get products with filters (search, price range, category)
         [HttpGet]
-        public IActionResult GetProducts()
+        public IActionResult GetProducts(
+            [FromQuery] string? search,
+            [FromQuery] string? category,
+            [FromQuery] decimal? minPrice,
+            [FromQuery] decimal? maxPrice)
         {
-            return Ok(products);
+            var filtered = products.AsQueryable();
+
+            // 🔎 Filter by search text (product name contains search string)
+            if (!string.IsNullOrEmpty(search))
+            {
+                filtered = filtered.Where(p => p.Name.Contains(search, StringComparison.OrdinalIgnoreCase));
+            }
+
+            // 📂 Filter by category
+            if (!string.IsNullOrEmpty(category))
+            {
+                filtered = filtered.Where(p => p.Category.Equals(category, StringComparison.OrdinalIgnoreCase));
+            }
+
+            // 💲 Filter by price range
+            if (minPrice.HasValue)
+            {
+                filtered = filtered.Where(p => p.Price >= minPrice.Value);
+            }
+
+            if (maxPrice.HasValue)
+            {
+                filtered = filtered.Where(p => p.Price <= maxPrice.Value);
+            }
+
+            return Ok(filtered.ToList());
         }
 
-        // ✅ New endpoint: Get related products
+            [HttpGet("categories")]
+public IActionResult GetCategories()
+{
+    var categories = products
+        .Select(p => p.Category)   // take category field
+        .Distinct()                // remove duplicates
+        .OrderBy(c => c)           // optional: sort alphabetically
+        .ToList();
+
+    return Ok(categories);
+}
+        // ✅ Get related products
         [HttpGet("{id}/related")]
         public IActionResult GetRelatedProducts(int id)
         {
@@ -47,7 +89,7 @@ namespace ProductAPI.Controllers
 
             var related = products
                 .Where(p => p.Category == product.Category && p.Id != id)
-                .Take(4) // only 4 related products
+                .Take(4)
                 .ToList();
 
             return Ok(related);
